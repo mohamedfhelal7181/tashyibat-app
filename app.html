@@ -334,6 +334,17 @@ button,input,select,textarea{font-family:inherit}
 .addsel{width:100%;border:0;background:transparent;padding:14px 12px;font-size:14px;font-weight:700;color:var(--brand);font-family:inherit}
 .dprev{white-space:pre-wrap;font-size:12.5px;line-height:1.95;color:var(--ink);word-break:break-word}
 .dcap:empty{display:none}
+.dnamewrap{position:relative;display:flex;align-items:center;flex:1;min-width:0}
+.dnamewrap .din{padding-left:32px}
+.dcv{position:absolute;left:0;top:50%;transform:translateY(-50%);width:26px;height:26px;border:0;border-radius:8px;background:#eef2f6;color:#111;font-size:10px;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer}
+.ddmenu{margin:6px 0 4px;border:1px solid var(--brand);border-radius:11px;background:#fff;overflow:hidden;box-shadow:0 10px 22px rgba(15,23,42,.14)}
+.ddmenu .dhd{background:#f8fafc;color:#64748b;font-size:10px;font-weight:700;padding:5px 11px;border-bottom:1px solid #eef2f6}
+.ddmenu .dit{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 11px;font-size:13px;border-bottom:1px solid #f1f5f9;cursor:pointer}
+.ddmenu .dit:last-child{border-bottom:0}
+.ddmenu .dit .ds{color:#94a3b8;font-size:11px;text-align:left}
+.ddmenu .dit.on{background:#f0fdfa}
+.ddmenu .dit.on b:after{content:" ✓";color:var(--brand)}
+.addlink{display:flex;align-items:center;gap:6px;background:transparent;border:0;color:var(--brand);font-size:13.5px;font-weight:800;padding:10px 2px 4px;font-family:inherit;cursor:pointer}
 .items{display:flex;flex-wrap:wrap;gap:6px}
 .item{font-size:11.5px;background:#f4f7f9;border:1px solid var(--line);border-radius:99px;padding:4px 10px;color:#334155}
 .chip.todo{background:#eef2f6;color:#475569;border:1px solid #e2e8f0}
@@ -1515,7 +1526,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١٠:٣٠ م';
+var BUILD_STAMP='٣٠/١٢ — ١١:٠٥ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2504,7 +2515,7 @@ function priceForm(pid,x,grp){
 }
 
 /* ============ تقرير يومي لصاحب المكتب (داخلي) ============ */
-var DR={pid:'',date:''};
+var DR={pid:'',date:'',dd:null};
 var DPDF={state:null};
 function dailyAll(){if(!Array.isArray(S.daily))S.daily=[];return S.daily}
 function dailyRec(pid,date){
@@ -2760,6 +2771,13 @@ function pickItemSheet(pid,grp){
   body+='<button class="btn ghost" data-act="pick-item" data-grp="'+grp+'" data-id="">+ حاجة مش في القايمة</button>';
   openSheet(title,body,function(){return true},'تمام');
 }
+function ddPick(grp,did,name){
+  var p=byId(S.projects,DR.pid);if(!p)return;
+  var rec=dailyEnsure(p.id,DR.date);
+  var x=dailyFind(dailyArr(rec,grp),did);
+  if(x){x.name=String(name||'');x.manual=false;autoPrice(p.id,x,grp,did)}
+  save();DR.dd=null;render(false);
+}
 function dailyAdd(kind){
   var p=byId(S.projects,DR.pid);if(!p)return;
   var rec=dailyEnsure(p.id,DR.date);
@@ -2913,20 +2931,24 @@ function grpRowsHTML(p,rec,grp){
       ? '<input class="dqty" data-dk="matqb" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qb)||'')+'" placeholder="'+esc(pr.unit||'طن')+'">'+
         '<input class="dqty" data-dk="matqs" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.qs)||'')+'" placeholder="'+esc(pr.sub)+'">'
       : '<input class="dqty" data-dk="'+(dk==='thaw'?'thawqty':'matqty')+'" data-did="'+esc(x.id)+'" type="text" inputmode="'+(halfAllowed(pr)?'decimal':'numeric')+'" value="'+esc(x.qty||'')+'" placeholder="'+esc(qtyHint(pr))+'">';
-    return '<div class="ditem"><input class="din" list="dl-'+(grp==='thaw'?'thaw':'mats')+'" data-dk="'+(dk==='thaw'?'thawname':'matname')+'" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.name||'')+'" placeholder="'+(dk==='thaw'?'بند التشوين — مثال: نقلة رمل':'المادة — مثال: أسمنت')+'">'+
+    var ddOpen=!!(DR.dd&&DR.dd.grp===grp&&DR.dd.id===x.id);
+    var ddHTML='';
+    if(ddOpen){
+      var cat=pricesOf(p.id,grp);
+      ddHTML='<div class="ddmenu"><div class="dhd">'+(grp==='thaw'?'أصناف التشوين':'أصناف المونة')+'</div>'+
+        (cat.length?cat.map(function(c){
+          var on=(String(x.name||'')===String(c.name));
+          return '<div class="dit'+(on?' on':'')+'" data-act="dd-pick" data-grp="'+grp+'" data-id="'+esc(x.id)+'" data-name="'+esc(c.name)+'"><b>'+esc(c.name)+'</b><span class="ds">'+esc(priceRowSub(c))+'</span></div>';
+        }).join(''):'<div class="dit"><span class="ds">مفيش أصناف في القايمة — ضيفها من أسعار الخامات</span></div>')+
+        '</div>';
+    }
+    return '<div class="ditem"><div class="dnamewrap"><input class="din" data-dk="'+(dk==='thaw'?'thawname':'matname')+'" data-did="'+esc(x.id)+'" type="text" value="'+esc(x.name||'')+'" placeholder="'+(dk==='thaw'?'بند التشوين — مثال: نقلة رمل':'المادة — مثال: أسمنت')+'"><button class="dcv" data-act="dd-toggle" data-grp="'+grp+'" data-id="'+esc(x.id)+'" aria-label="اختار من القايمة">▼</button></div>'+
       '<div class="dsub">'+qtyHTML+
       '<input class="dam" style="width:'+(hasSub?'80px':'92px')+'" data-dk="'+(dk==='thaw'?'thawamt':'matamt')+'" data-did="'+esc(x.id)+'" type="number" step="any" inputmode="decimal" value="'+(num(x.amount)||'')+'" placeholder="السعر">'+
       '<button class="dx" data-act="daily-del" data-dk="'+(grp==='thaw'?'thaw':'mats')+'" data-id="'+esc(x.id)+'" aria-label="حذف">✕</button></div>'+
-      '<div class="tiny muted dcap" data-grp="'+grp+'" data-did="'+esc(x.id)+'">'+esc(capText(p.id,x,grp))+'</div></div>';
-  }).join('')+'</div>';
+      '<div class="tiny muted dcap" data-grp="'+grp+'" data-did="'+esc(x.id)+'">'+esc(capText(p.id,x,grp))+'</div>'+ddHTML+'</div>';
+  }).join('')+'<button class="addlink" data-act="daily-add" data-kind="'+(grp==='thaw'?'thaw':'mats')+'"><span style="font-size:15px;line-height:1">+</span> إضافة حقل</button>'+'</div>';
   out+='<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">'+(grp==='thaw'?'إجمالي التشوين':'إجمالي المؤن')+'</span><b style="color:var(--amber)" id="'+(grp==='thaw'?'dy-ttot':'dy-mtot')+'">'+money(grpTotal(rec,grp))+'</b></div>';
-  out+='<div class="card addrow"><select class="addsel" data-dk="'+(grp==='thaw'?'addthaw':'addmat')+'" data-grp="'+grp+'">'+
-    '<option value="">+ أضف '+(grp==='thaw'?'تشوين':'مؤنة')+' من القايمة</option>'+
-    pricesOf(p.id,grp).map(function(x){
-      return '<option value="'+esc(x.name)+'">'+esc(x.name)+' — '+(num(x.price)>0?fmt(x.price)+' ج.م':'من غير سعر')+(x.unit?' / '+esc(x.unit):'')+'</option>';
-    }).join('')+
-    '<option value="__manual">✎ حاجة بسعرها — اكتبها بنفسك</option>'+
-  '</select></div>';
   out+='<div class="tiny muted" style="margin:6px 2px 0">السعر من <button class="linkbtn" style="font-size:11.5px" data-act="go-mats" data-id="'+p.id+'">أسعار الخامات والتشوين</button> بتاعة المشروع ده. لو البند مش في القايمة، اكتب السعر بنفسك.</div>';
   return out;
 }
@@ -3556,9 +3578,13 @@ function sendWhatsApp(p){
 
 document.addEventListener('click',function(e){
   if(CLIENT)return;
+  if(DR.dd&&!e.target.closest('.dnamewrap')&&!e.target.closest('.ddmenu')){DR.dd=null;render(false);return}
   var t=e.target.closest('[data-act]');
   if(!t)return;
   var act=t.getAttribute('data-act'),id=t.getAttribute('data-id');
+  if(act==='dd-toggle'){var dg=t.getAttribute('data-grp')||'mat',did2=t.getAttribute('data-id')||'';DR.dd=(DR.dd&&DR.dd.id===did2&&DR.dd.grp===dg)?null:{grp:dg,id:did2};render(false);return}
+  if(act==='dd-pick'){ddPick(t.getAttribute('data-grp')||'mat',t.getAttribute('data-id')||'',t.getAttribute('data-name')||'');return}
+  if(act==='daily-add'){dailyAdd(t.getAttribute('data-kind')||'mats');return}
   var r=parseHash();
   if(act==='open-link')return;
   if(act==='pin'){pinDigit(t.getAttribute('data-d'));return}

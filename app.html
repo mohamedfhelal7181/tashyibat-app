@@ -1515,7 +1515,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١٠:٢٤ م';
+var BUILD_STAMP='٣٠/١٢ — ١٠:٢٦ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3784,8 +3784,15 @@ document.addEventListener('input',function(e){
   if(dk==='work'){var w=dailyFind(r.work,did);if(w){w.text=String(t.value||'');save();dailyRefresh()}}
   else if(dk==='matname'){var m=dailyFind(r.mats,did);if(m){m.name=String(t.value||'');m.manual=false;autoPrice(DR.pid,m,'mat',did);save();dailyRefresh()}}
   else if(dk==='matqty'){var mq=dailyFind(r.mats,did);if(mq){mq.qty=String(t.value||'');autoPrice(DR.pid,mq,'mat',did);save();dailyRefresh()}}
-  else if(dk==='matqb'){var mb=dailyFind(r.mats,did);if(mb){mb.qb=num(t.value);autoPrice(DR.pid,mb,'mat',did);save();dailyRefresh()}}
-  else if(dk==='matqs'){var ms=dailyFind(r.mats,did);if(ms){ms.qs=num(t.value);autoPrice(DR.pid,ms,'mat',did);save();dailyRefresh()}}
+  else if(dk==='matqb'||dk==='matqs'){
+    var inThaw=!!dailyFind(r.thaw,did);
+    var grp2=inThaw?'thaw':'mat';
+    var mb=dailyFind(inThaw?r.thaw:r.mats,did);
+    if(mb){
+      if(dk==='matqb')mb.qb=num(t.value); else mb.qs=num(t.value);
+      autoPrice(DR.pid,mb,grp2,did);save();dailyRefresh();
+    }
+  }
   else if(dk==='thawname'){var t1=dailyFind(r.thaw,did);if(t1){t1.name=String(t.value||'');t1.manual=false;autoPrice(DR.pid,t1,'thaw',did);save();dailyRefresh()}}
   else if(dk==='thawqty'){var t2=dailyFind(r.thaw,did);if(t2){t2.qty=String(t.value||'');autoPrice(DR.pid,t2,'thaw',did);save();dailyRefresh()}}
   else if(dk==='thawamt'){var t3=dailyFind(r.thaw,did);if(t3){t3.amount=num(t.value);t3.manual=true;save();dailyRefresh()}}

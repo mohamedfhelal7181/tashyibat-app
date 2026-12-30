@@ -330,6 +330,8 @@ button,input,select,textarea{font-family:inherit}
 .dam{width:92px;flex:none;border:0;background:#f4f7f9;border-radius:9px;padding:8px;font-size:13px;text-align:center;color:var(--ink)}
 .dsel{flex:none;max-width:42%;border:0;background:#f4f7f9;border-radius:9px;padding:8px 6px;font-size:12px;color:var(--ink)}
 .dx{flex:none;border:0;background:transparent;color:var(--red);font-size:16px;line-height:1;padding:8px 6px;cursor:pointer}
+.addrow{padding:0;overflow:hidden;border:1px dashed var(--brand)}
+.addsel{width:100%;border:0;background:transparent;padding:14px 12px;font-size:14px;font-weight:700;color:var(--brand);font-family:inherit}
 .dprev{white-space:pre-wrap;font-size:12.5px;line-height:1.95;color:var(--ink);word-break:break-word}
 .dcap:empty{display:none}
 .items{display:flex;flex-wrap:wrap;gap:6px}
@@ -1513,7 +1515,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١٠:٠٢ م';
+var BUILD_STAMP='٣٠/١٢ — ١٠:٢٤ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2908,6 +2910,13 @@ function grpRowsHTML(p,rec,grp){
       '<div class="tiny muted dcap" data-grp="'+grp+'" data-did="'+esc(x.id)+'">'+esc(capText(p.id,x,grp))+'</div></div>';
   }).join('')+'</div>';
   out+='<div class="card" style="display:flex;justify-content:space-between;align-items:center"><span class="tiny muted">'+(grp==='thaw'?'إجمالي التشوين':'إجمالي المؤن')+'</span><b style="color:var(--amber)" id="'+(grp==='thaw'?'dy-ttot':'dy-mtot')+'">'+money(grpTotal(rec,grp))+'</b></div>';
+  out+='<div class="card addrow"><select class="addsel" data-dk="'+(grp==='thaw'?'addthaw':'addmat')+'" data-grp="'+grp+'">'+
+    '<option value="">+ أضف '+(grp==='thaw'?'تشوين':'مؤنة')+' من القايمة</option>'+
+    pricesOf(p.id,grp).map(function(x){
+      return '<option value="'+esc(x.name)+'">'+esc(x.name)+' — '+(num(x.price)>0?fmt(x.price)+' ج.م':'من غير سعر')+(x.unit?' / '+esc(x.unit):'')+'</option>';
+    }).join('')+
+    '<option value="__manual">✎ حاجة بسعرها — اكتبها بنفسك</option>'+
+  '</select></div>';
   out+='<div class="tiny muted" style="margin:6px 2px 0">السعر من <button class="linkbtn" style="font-size:11.5px" data-act="go-mats" data-id="'+p.id+'">أسعار الخامات والتشوين</button> بتاعة المشروع ده. لو البند مش في القايمة، اكتب السعر بنفسك.</div>';
   return out;
 }
@@ -2942,13 +2951,13 @@ function tabDaily(p){
     }).join('')+'</div>';
   }
   /* 2) المؤن */
-  h+='<div class="sec-head"><h2>٢. المؤن اللي دخلت</h2><span><button class="btn sm" data-act="daily-add-mat">+ ضيف مؤنة</button> <button class="btn sm ghost" data-act="manual-mat">+ بسعرك</button></span></div>';
-  if(!rec.mats.length)h+='<div class="card">'+emptyBox('مفيش مؤن','سجّل اللي دخل الموقع')+'</div>';
-  else h+=grpRowsHTML(p,rec,'mat');
+  h+='<div class="sec-head"><h2>٢. المؤن اللي دخلت</h2></div>';
+  if(!rec.mats.length)h+='<div class="card">'+emptyBox('مفيش مؤن','اختار من القايمة تحت')+'</div>';
+  h+=grpRowsHTML(p,rec,'mat');
   /* 3) التشوين */
-  h+='<div class="sec-head"><h2>٣. التشوين</h2><span><button class="btn sm" data-act="daily-add-thaw">+ ضيف تشوين</button> <button class="btn sm ghost" data-act="manual-thaw">+ بسعرك</button></span></div>';
-  if(!rec.thaw.length)h+='<div class="card">'+emptyBox('مفيش تشوين','سجّل نقلة الرمل أو طن الأسمنت اللي اتحوّل')+'</div>';
-  else h+=grpRowsHTML(p,rec,'thaw');
+  h+='<div class="sec-head"><h2>٣. التشوين</h2></div>';
+  if(!rec.thaw.length)h+='<div class="card">'+emptyBox('مفيش تشوين','اختار من القايمة تحت')+'</div>';
+  h+=grpRowsHTML(p,rec,'thaw');
   /* 4) الأعمال */
   h+='<div class="sec-head"><h2>٤. الأعمال اللي تمت</h2><button class="btn sm" data-act="daily-add-work">+ ضيف سطر</button></div>';
   if(!rec.work.length)h+='<div class="card">'+emptyBox('مفيش سطور','اكتب اللي اتعمل، وكل سطر تحت بنده')+'</div>';
@@ -3735,6 +3744,14 @@ document.addEventListener('change',function(e){
   if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dk')==='labtrade'){
     var rl=dailyEnsure(DR.pid,DR.date),ll=dailyFind(rl.lab,e.target.getAttribute('data-did'));
     if(ll){ll.trade=String(e.target.value||'');save();dailyRefresh()}
+    return;
+  }
+  if(e.target&&e.target.getAttribute&&(e.target.getAttribute('data-dk')==='addmat'||e.target.getAttribute('data-dk')==='addthaw')){
+    var ag=e.target.getAttribute('data-grp')||(e.target.getAttribute('data-dk')==='addthaw'?'thaw':'mat');
+    var av=String(e.target.value||'');e.target.value='';
+    if(!av)return;
+    if(av==='__manual'){manualMatForm(ag);return}
+    addItemLine(ag,av);
     return;
   }
   if(e.target&&e.target.getAttribute&&e.target.getAttribute('data-dk')==='workphase'){

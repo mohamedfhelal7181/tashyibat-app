@@ -1515,7 +1515,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١٠:٢٦ م';
+var BUILD_STAMP='٣٠/١٢ — ١٠:٢٨ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -2772,6 +2772,16 @@ function dailyAdd(kind){
   var ins=document.querySelectorAll(sel);
   if(ins.length){var last=ins[ins.length-1];try{last.focus();last.scrollIntoView({block:'center'})}catch(e){}}
 }
+function delLineName(kind,did){
+  try{
+    var rec=dailyEnsure(DR.pid,DR.date);
+    var arr=(kind==='work')?rec.work:((kind==='mats'||kind==='mat')?rec.mats:(kind==='thaw'?rec.thaw:rec.lab));
+    var x=dailyFind(arr,did);
+    if(!x)return 'السطر';
+    var n=String(x.name||x.text||'').trim();
+    return n||'السطر';
+  }catch(e){return 'السطر'}
+}
 function dailyDel(kind,did){
   var p=byId(S.projects,DR.pid);if(!p)return;
   var rec=dailyEnsure(p.id,DR.date);
@@ -3105,7 +3115,7 @@ function viewSettings(){
 }
 
 /* ============ النوافذ والفورم ============ */
-function openSheet(title,body,onSave,saveLabel){
+function openSheet(title,body,onSave,saveLabel,cancelLabel){
   el('sheet-root').innerHTML=
     '<div class="sheet"><div class="sheet-bg" data-act="close-sheet"></div>'+
     '<div class="sheet-panel"><div class="sheet-grab"></div>'+
@@ -3113,7 +3123,7 @@ function openSheet(title,body,onSave,saveLabel){
     '<div id="sheet-body">'+body+'</div>'+
     '<div class="sheet-actions">'+
       '<button class="btn" id="sheet-save">'+esc(saveLabel||'حفظ')+'</button>'+
-      '<button class="btn soft" data-act="close-sheet">إلغاء</button>'+
+      '<button class="btn soft" data-act="close-sheet">'+esc(cancelLabel||'إلغاء')+'</button>'+
     '</div></div></div>';
   el('sheet-save').onclick=function(){ if(onSave()!==false)closeSheet(); };
 }
@@ -3589,7 +3599,13 @@ document.addEventListener('click',function(e){
   if(act==='copy-prices'){copyPricesSheet(id||r.id);return}
   if(act==='copy-prices-from'){copyPricesDo(r.id,id);return}
   if(act==='pick-item'){addItemLine(t.getAttribute('data-grp')||'mat',t.getAttribute('data-id')||'');return}
-  if(act==='daily-del'){dailyDel(t.getAttribute('data-dk'),t.getAttribute('data-id'));return}
+  if(act==='daily-del'){
+    var dkind=t.getAttribute('data-dk'),ddid=t.getAttribute('data-id');
+    openSheet('تمسح بند '+delLineName(dkind,ddid)+'؟',
+      '<div class="tiny muted" style="line-height:1.9">لو مسحت السطر ده، إجمالي البند هيتحسب من جديد.</div>',
+      function(){dailyDel(dkind,ddid);return true;},'آه، امسح','لأ');
+    return;
+  }
   if(act==='daily-wa'){dailySend(id);return}
   if(act==='daily-copy'){dailyCopy(id);return}
   if(act==='add-project'){projectForm(null);return}

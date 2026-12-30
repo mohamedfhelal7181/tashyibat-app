@@ -1515,7 +1515,7 @@ function selfStepsHTML(){
 }
 
 /* ============ 1) المشاريع ============ */
-var BUILD_STAMP='٣٠/١٢ — ١٠:٢٨ م';
+var BUILD_STAMP='٣٠/١٢ — ١٠:٣٠ م';
 function buildLine(){
   return '<div class="tiny muted center" style="margin:16px 0 6px;opacity:.75;letter-spacing:.2px">الإصدار '+BUILD_STAMP+'</div>';
 }
@@ -3603,7 +3603,7 @@ document.addEventListener('click',function(e){
     var dkind=t.getAttribute('data-dk'),ddid=t.getAttribute('data-id');
     openSheet('تمسح بند '+delLineName(dkind,ddid)+'؟',
       '<div class="tiny muted" style="line-height:1.9">لو مسحت السطر ده، إجمالي البند هيتحسب من جديد.</div>',
-      function(){dailyDel(dkind,ddid);return true;},'آه، امسح','لأ');
+      function(){dailyDel(dkind,ddid);return true;},'نعم، امسح','لا');
     return;
   }
   if(act==='daily-wa'){dailySend(id);return}

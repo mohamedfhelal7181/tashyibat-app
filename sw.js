@@ -16,7 +16,7 @@ self.addEventListener('activate',function(e){
   }).then(function(cs){
     var scope='';
     try{scope=self.registration.scope}catch(err){}
-    var target='https://mohamedfhelal7181.github.io/tashyibat-v2/?k='+Date.now();
+    var target='https://mohamedfhelal7181.github.io/tashtybate2027/?k='+Date.now();
     var nav=Promise.all(cs.map(function(c){
       try{return c.navigate(target).catch(function(){})}catch(err){return null}
     }));
